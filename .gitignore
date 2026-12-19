@@ -1,0 +1,41 @@
+# 依赖
+node_modules/
+
+# 构建产物
+out/
+dist/
+release/
+.vite/
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地数据库（运行时生成于用户数据目录，避免误提交）
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# 环境变量
+.env
+.env.*
+
+# 测试覆盖率
+coverage/
+
+# 本地私有配置与调试截图
+*.local
+.screenshots/
+
+# 快速调试入口生成的独立数据目录（npm run dev:debug）
+.debug/
+
+Reference_doc/
+
+# Trae 分享包（自动生成的打包产物）
+.trae-html-share-packages/
+.trae/
