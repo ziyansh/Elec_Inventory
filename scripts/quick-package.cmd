@@ -41,7 +41,7 @@ call npm run build
 if errorlevel 1 goto fail
 
 echo [package] creating Windows NSIS installer ...
-call npx --no-install electron-builder --win --publish never
+call node scripts/package-win.mjs
 if errorlevel 1 goto fail
 
 echo.

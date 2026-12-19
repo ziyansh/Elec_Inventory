@@ -18,6 +18,7 @@ const HEADER_NAMES = [
   'Quantity',
   'Designator',
   'Value',
+  '备损量',
   '匹配结果',
   '商品名称',
   '型号',
@@ -38,6 +39,35 @@ const HEADER_NAMES = [
   '小计(RMB)',
   '备注'
 ]
+
+/**
+ * 表头别名：不要求文件来自立创商城，只要列名能对应到这些字段即可解析。
+ * 取值时先找规范名，再按别名顺序回退；LCSC 报价单里同名的 Footprint / 封装 仍各自精确命中。
+ */
+const HEADER_ALIASES: Record<string, string[]> = {
+  'No.': ['序号', '编号', '行号', 'No'],
+  Footprint: ['封装', '需求封装', 'Package', 'Footprint(封装)'],
+  Comment: ['注释', '说明', '备注'],
+  'Supplier Part': ['供应商编号', '商品编号', 'C编码', 'LCSC Part'],
+  Value: ['值', '需求值', '需求参数', '参数值'],
+  Quantity: ['数量', '需求数量', '用量'],
+  Designator: ['位号', '器件位号'],
+  原始型号: ['原型号', '原始MPN'],
+  原始品牌: ['原品牌'],
+  备损量: ['备损', '备损数量'],
+  '匹配结果': ['匹配状态'],
+  商品名称: ['名称', '商品名', '物料名称', '器件名称'],
+  型号: ['MPN', 'Manufacturer Part Number', '厂商型号'],
+  品牌: ['厂商', '制造商', 'Brand', 'Manufacturer'],
+  封装: ['Package', 'Footprint'],
+  参数: ['规格', '规格参数', '参数描述', '描述'],
+  目录: ['分类', '类别', 'Category'],
+  商品编号: ['供应商编号', 'C编码', 'LCSC Part', 'Supplier Part'],
+  商品链接: ['链接', 'URL', '商品URL'],
+  购买数量: ['采购数量', '购买量', '采购量'],
+  '单价(RMB)': ['单价', '价格', 'Unit Price'],
+  '小计(RMB)': ['小计', '金额', 'Subtotal']
+}
 
 /** 表头行搜索范围（工作表前 N 行） */
 const HEADER_SEARCH_ROWS = 40
@@ -81,7 +111,12 @@ function normalizeHeader(text: string): string {
   return text.replace(/[\s\u3000]+/g, '').replace(/（/g, '(').replace(/）/g, ')')
 }
 
-const KNOWN_HEADERS = new Set(HEADER_NAMES.map(normalizeHeader))
+const KNOWN_HEADERS = new Set(
+  [
+    ...HEADER_NAMES,
+    ...Object.values(HEADER_ALIASES).flat()
+  ].map(normalizeHeader)
+)
 
 /** 单元格转文本（去首尾空白），空值返回空串 */
 function toText(value: unknown): string {
@@ -131,11 +166,14 @@ function locateHeader(rows: unknown[][]): { rowIndex: number; map: Map<string, n
   return null
 }
 
-/** 按字段名取值 */
+/** 按字段名取值：规范名优先，找不到时按别名回退 */
 function pick(row: unknown[], map: Map<string, number>, name: string): unknown {
-  const index = map.get(normalizeHeader(name))
-  if (index === undefined) return null
-  return row[index] ?? null
+  const candidates = [name, ...(HEADER_ALIASES[name] ?? [])]
+  for (const candidate of candidates) {
+    const index = map.get(normalizeHeader(candidate))
+    if (index !== undefined) return row[index] ?? null
+  }
+  return null
 }
 
 /** 从表头上方的单元格文本中提取报价单元信息 */
@@ -190,6 +228,8 @@ function parseDemandLines(
     if (quantity === null || quantity <= 0) continue
     const footprint = toNullableText(pick(row, map, 'Footprint'))
     const value = toNullableText(pick(row, map, 'Value'))
+    // 备损量以报价单实际列为准；没有该列或未填写时按 0 处理，不做推断
+    const spare = toNumber(pick(row, map, '备损量'))
     lines.push({
       rowIndex: r,
       no: toNullableText(pick(row, map, 'No.')),
@@ -198,6 +238,7 @@ function parseDemandLines(
       value,
       supplierPart: toNullableText(pick(row, map, 'Supplier Part')),
       quantity: Math.trunc(quantity),
+      spareQuantity: spare === null ? 0 : Math.max(0, Math.trunc(spare)),
       designators: toNullableText(pick(row, map, 'Designator')),
       kind: detectKind({ footprint, value }),
       matchStatus: toNullableText(pick(row, map, '匹配结果')),
@@ -346,7 +387,7 @@ export function parseBomFile(filePath: string): BomParseResult {
     }
   }
   if (!rows || !headerMap) {
-    throw new Error('未识别到 BOM 表头，请确认文件为立创商城 BOM 报价单')
+    throw new Error('未识别到 BOM 表头，请确认文件包含 No./Footprint/Value/Quantity（或 序号/封装/值/数量）等列')
   }
 
   const meta = extractMeta(rows, headerRow, filePath)
@@ -360,8 +401,6 @@ export function parseBomFile(filePath: string): BomParseResult {
     const matched = purchaseByRow.get(line.rowIndex)
     line.matchedCategory = matched?.category ?? null
     line.matchedSubcategory = matched?.subcategory ?? null
-    // 备损量：同一行实际购买数量超出需求数量的部分
-    line.spareQuantity = Math.max(0, (matched?.quantity ?? 0) - line.quantity)
   }
 
   const unmatched = demandLines.filter((line) => line.matchStatus === '无法匹配').length

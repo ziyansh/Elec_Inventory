@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import type { InventoryStats } from '@shared/types'
 import { OTHER_CATEGORY } from '@shared/constants'
 import { ChevronDown, ChevronRight } from '../../components/icons'
+import { categoryHue } from '../../components/ui/CategoryBadge'
 import { useApp } from '../../store/AppContext'
 
 /** 目录（大类）筛选值：'ALL' 表示全部，空串表示未分类 */
@@ -126,6 +128,15 @@ export default function InventoryFilters({
                   ) : (
                     // 没有小类时留出与箭头等宽的空位，保持名称左对齐
                     <span className="w-[13px] shrink-0" />
+                  )}
+                  {/* 目录色点：与名称前徽标使用同一色相，“其它”保持灰色 */}
+                  {entry.name === '' || entry.name === OTHER_CATEGORY ? (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-faint)]" />
+                  ) : (
+                    <span
+                      className="category-dot h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ '--category-hue': String(categoryHue(entry.name)) } as CSSProperties}
+                    />
                   )}
                   <span className="min-w-0 flex-1 truncate">{displayName(entry.name)}</span>
                   <span className="shrink-0 text-[11px] tabular-nums text-[var(--text-faint)]">

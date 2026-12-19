@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
 
@@ -6,6 +6,7 @@ export interface BadgeProps {
   tone?: BadgeTone
   children: ReactNode
   className?: string
+  style?: CSSProperties
 }
 
 const TONE_CLASS: Record<BadgeTone, string> = {
@@ -21,10 +22,12 @@ const TONE_CLASS: Record<BadgeTone, string> = {
 export default function Badge({
   tone = 'neutral',
   children,
-  className = ''
+  className = '',
+  style
 }: BadgeProps): React.JSX.Element {
   return (
     <span
+      style={style}
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${TONE_CLASS[tone]} ${className}`}
     >
       {children}

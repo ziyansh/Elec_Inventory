@@ -1,24 +1,13 @@
-import type { ComponentKind, Item } from '@shared/types'
+import type { Item } from '@shared/types'
 import { OTHER_CATEGORY } from '@shared/constants'
 import { AlertTriangle, ArrowUpDown, Box, Edit, Plus, Refresh, Trash, Upload } from '../../components/icons'
-import Badge from '../../components/ui/Badge'
-import type { BadgeTone } from '../../components/ui/Badge'
+import CategoryBadge from '../../components/ui/CategoryBadge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import IconButton from '../../components/ui/IconButton'
 import Skeleton from '../../components/ui/Skeleton'
 import { EMPTY_TEXT, formatDateTime, formatPrice, formatQuantity } from '../../lib/format'
 import { useApp } from '../../store/AppContext'
-
-/** 元件类型 → 徽标配色 */
-export const KIND_TONE: Record<ComponentKind, BadgeTone> = {
-  C: 'accent',
-  R: 'success',
-  L: 'warning',
-  D: 'danger',
-  LED: 'warning',
-  OTHER: 'neutral'
-}
 
 /** 加载态骨架行数 */
 const SKELETON_ROWS = 6
@@ -158,13 +147,12 @@ export default function InventoryTable({
               >
                 <td className={`${CELL_CLASS} max-w-[220px]`}>
                   <div className="flex items-center gap-1.5">
-                    {/* 名称前徽标显示分类：优先小类（类型），缺失时用大类（目录） */}
-                    <Badge
-                      tone={KIND_TONE[item.kind]}
+                    {/* 名称前徽标显示分类，颜色按目录稳定生成 */}
+                    <CategoryBadge
+                      category={item.category}
+                      subcategory={item.subcategory}
                       className="max-w-[120px] shrink-0 truncate text-[10px]"
-                    >
-                      {item.subcategory || item.category || OTHER_CATEGORY}
-                    </Badge>
+                    />
                     <span className="min-w-0 truncate font-medium text-[var(--text)]">{item.name}</span>
                   </div>
                 </td>

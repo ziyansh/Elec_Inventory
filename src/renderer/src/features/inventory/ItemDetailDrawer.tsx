@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Item, MovementReason, PriceRecord, StockMovement } from '@shared/types'
 import { OTHER_CATEGORY } from '@shared/constants'
 import Badge from '../../components/ui/Badge'
+import CategoryBadge from '../../components/ui/CategoryBadge'
 import Button from '../../components/ui/Button'
 import Drawer from '../../components/ui/Drawer'
 import Skeleton from '../../components/ui/Skeleton'
 import { AlertTriangle, ArrowUpDown, Edit, Link as LinkIcon, Trash } from '../../components/icons'
 import { EMPTY_TEXT, formatDate, formatDateTime, formatPrice, formatQuantity } from '../../lib/format'
 import { useApp } from '../../store/AppContext'
-import { KIND_TONE } from './InventoryTable'
 
 /** 流水原因 → 文案键 */
 const REASON_KEY: Record<MovementReason, string> = {
@@ -147,9 +147,7 @@ export default function ItemDetailDrawer({
         <div className="flex flex-col gap-5">
           {/* 头部：分类徽标 / 商品编号 / 商品链接 */}
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={KIND_TONE[item.kind]}>
-              {item.subcategory || item.category || OTHER_CATEGORY}
-            </Badge>
+            <CategoryBadge category={item.category} subcategory={item.subcategory} />
             {item.supplierCode && (
               <span className="rounded-[6px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
                 {item.supplierCode}

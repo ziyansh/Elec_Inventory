@@ -9,7 +9,7 @@ files:
 # better-sqlite3 13.x 改用 N-API 预编译二进制（包内 prebuilds/，与 Electron ABI 无关），
 # 不需要 @electron/rebuild 再用 node-gyp 编译（本机无 MSVC 工具链，且联网下载头文件会超时）
 npmRebuild: false
-# 安装包命名统一为 Elec-Inventory-x.x.x-win-x64-Installer.exe（与 latest.yml 中的 url 完全一致）
+# macOS 等平台使用 package.json 的 version
 artifactName: Elec-Inventory-${version}-${os}-${arch}-Installer.${ext}
 # 自动更新：electron-updater 从 GitHub Releases 读取 latest.yml 与安装包
 publish:
@@ -17,6 +17,9 @@ publish:
   owner: ziyansh
   repo: Elec_Inventory
 win:
+  # BUILD_VERSION 由 scripts/package-win.mjs 注入（读取 package.json 的 buildVersion）
+  # 支持 0.1.1hotfix1 这类后缀，安装包文件名与 latest.yml 的 url 完全一致
+  artifactName: Elec-Inventory-${env.BUILD_VERSION}-${os}-${arch}-Installer.${ext}
   target:
     - target: nsis
       arch:

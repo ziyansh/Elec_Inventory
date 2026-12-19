@@ -37,6 +37,7 @@ export default {
   'common.uncategorized': 'Uncategorized',
   'common.notSpecified': 'Not specified',
   'common.noOptions': 'No matching option',
+  'common.createOption': 'Create "{value}"',
 
   'theme.label': 'Theme',
   'theme.system': 'System',

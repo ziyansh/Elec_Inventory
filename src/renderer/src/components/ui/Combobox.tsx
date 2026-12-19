@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Search } from '../icons'
+import { Check, ChevronDown, Plus, Search } from '../icons'
 import { useApp } from '../../store/AppContext'
 import type { SelectOption } from './Select'
 
@@ -17,6 +17,8 @@ export interface ComboboxProps {
   value: string
   options: SelectOption[]
   onChange(value: string): void
+  /** 搜索无结果时的“新增 {input}”动作；不传则不显示新增入口 */
+  onCreate?(value: string): void
   placeholder?: string
   disabled?: boolean
   error?: string
@@ -31,6 +33,7 @@ export default function Combobox({
   value,
   options,
   onChange,
+  onCreate,
   placeholder,
   disabled = false,
   error
@@ -110,6 +113,15 @@ export default function Combobox({
 
   const select = (next: string): void => {
     onChange(next)
+    setOpen(false)
+    setQuery('')
+  }
+
+  /** 无搜索结果时由用户输入创建一个新选项 */
+  const createFromQuery = (): void => {
+    const next = query.trim()
+    if (next === '' || !onCreate) return
+    onCreate(next)
     setOpen(false)
     setQuery('')
   }
@@ -196,9 +208,26 @@ export default function Combobox({
             className="fixed z-[72] overflow-y-auto rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 shadow-[var(--shadow)]"
           >
             {filtered.length === 0 && (
-              <p className="px-2.5 py-2 text-[12px] text-[var(--text-faint)]">
-                {t('common.noOptions')}
-              </p>
+              <>
+                <p className="px-2.5 py-2 text-[12px] text-[var(--text-faint)]">
+                  {t('common.noOptions')}
+                </p>
+                {onCreate && query.trim() !== '' && (
+                  <>
+                    <div className="mx-1 my-1 h-px bg-[var(--border)]" />
+                    <button
+                      type="button"
+                      onClick={createFromQuery}
+                      className="flex w-full items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-left text-[13px] text-[var(--accent)] transition-colors hover:bg-[var(--bg-subtle)]"
+                    >
+                      <Plus size={13} className="shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">
+                        {t('common.createOption', { value: query.trim() })}
+                      </span>
+                    </button>
+                  </>
+                )}
+              </>
             )}
             {filtered.map((option, index) => {
               const selected = option.value === value

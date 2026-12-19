@@ -233,6 +233,8 @@ Elec_Inventory/
 
 解析器不依赖列序，而是先定位表头行，再建立“规范化表头名 → 列索引”的映射（同名取首次出现）。规范化规则：去掉所有空白（含全角空格）、全角括号转半角。
 
+**不限定立创报价单**：表头支持常见别名（如 `序号` → `No.`、`封装` → `Footprint`、`值/需求参数` → `Value`、`数量/需求数量` → `Quantity`、`位号` → `Designator`、`名称` → `商品名称`、`供应商编号` → `Supplier Part` / `商品编号` 等），只要前 40 行内命中 ≥ 3 个已知字段，且存在有效数量（`Quantity > 0`），即可解析出需求行。
+
 ### 5.1 原始需求区（9 列）
 
 | 中文 / 原表头 | 含义 | 在本项目中的用途 |
@@ -247,7 +249,7 @@ Elec_Inventory/
 | `Designator` | 位号（如 `C1,C2`） | 写入 `DemandLine.designators`，仅展示，不参与匹配 |
 | `Quantity` | 需求数量 | 写入 `DemandLine.quantity`（取整）；缺口计算基准 |
 
-需求行还会读取同一行订单满足区的 `购买数量`，计算 `spareQuantity = max(0, 购买数量 − 需求数量)`（备损量）；核对表需求数量按“单套用量 + 备损量”展示，实际库存校验使用 `需求数量 + 备损量`。
+需求行读取原始需求区的 `备损量` 列（存在时）；该列缺失或为空时按 0 处理，**不使用购买数量推断**。核对表需求数量按“单套用量 + 备损量”展示，备损量为 0 时只显示单套用量；实际库存校验使用 `需求数量 + 备损量`。
 
 需求行的类型识别只使用 `footprint` 与 `value`（`detectKind({ footprint, value })`）。
 
@@ -277,7 +279,7 @@ Elec_Inventory/
 | `小计(RMB)` | 小计金额 | 写入 `subtotal` |
 | `备注` | 备注 | 未入库，仅用于判定行是否为空 |
 
-表头定位：在每张工作表的前 40 行内逐行尝试，命中 ≥ 3 个已知列名即认定为表头行；取第一张能识别出表头的工作表（跳过说明页）。找不到表头时抛错 `未识别到 BOM 表头，请确认文件为立创商城 BOM 报价单`。
+表头定位：在每张工作表的前 40 行内逐行尝试，命中 ≥ 3 个已知列名即认定为表头行；取第一张能识别出表头的工作表（跳过说明页）。找不到表头时抛错 `未识别到 BOM 表头，请确认文件包含 No./Footprint/Value/Quantity（或 序号/封装/值/数量）等列`。
 
 报价单元信息从表头上方的单元格文本中用正则提取：`BOM配单编号`、`BOM名称`、`上传时间`、`采购套数`，加上文件名（`path.basename`）。
 
@@ -503,9 +505,10 @@ Elec_Inventory/
 - `directories.output: release`、`directories.buildResources: build`
 - `files: out/**、package.json`
 - `npmRebuild: false`（原因见文件内中文注释：N-API 预编译二进制，无需 node-gyp）
-- `artifactName: Elec-Inventory-${version}-${os}-${arch}-Installer.${ext}`（安装包与 `latest.yml` 的 url 完全一致，避免空格转连字符导致 404）
-  - 以 0.1.1 为例，产物为 `release/Elec-Inventory-0.1.1-win-x64-Installer.exe`、同名 `.blockmap` 与 `latest.yml`；上传 GitHub Releases 时保持该文件名不变
-  - 旧版本残留的 `Elec Inventory-x.x.x-win-x64.exe`（带空格）不再使用，可随时删除
+- `artifactName`：macOS 等平台用 `Elec-Inventory-${version}-${os}-${arch}-Installer.${ext}`；Windows 用 `win.artifactName: Elec-Inventory-${env.BUILD_VERSION}-${os}-${arch}-Installer.${ext}`，由 `scripts/package-win.mjs` 读取 `package.json` 的 `buildVersion` 注入 `BUILD_VERSION`（支持 `0.1.1hotfix1` 这类后缀），安装包与 `latest.yml` 的 url 完全一致
+  - 以 0.1.1 hotfix1 为例，产物为 `release/Elec-Inventory-0.1.1hotfix1-win-x64-Installer.exe`、同名 `.blockmap` 与 `latest.yml`；上传 GitHub Releases 时保持该文件名不变
+  - 应用自身版本（`package.json.version`、`latest.yml.version`）仍为 `0.1.1`，文件名里的 hotfix 后缀只用于区分构建；若 0.1.1 已经发布过，hotfix 需要升到 0.1.2 才能被自动更新识别
+  - 旧版本残留的文件不再使用，打包前可直接清空 `release/`
 - Windows：`nsis` 目标、`x64`；`oneClick: false`、`allowToChangeInstallationDirectory: true`
 - 卸载：`nsis.include: uninstaller.nsh`（路径相对 `buildResources`，实际文件是 `build/uninstaller.nsh`）+ `deleteAppDataOnUninstall: true`
   - `build/uninstaller.nsh` 定义 `customUnInit` 宏；electron-builder 把该宏插入 `un.onInit`，因此卸载程序一启动（双击或控制面板调用）就先弹确认框，再进入标准卸载页面
@@ -518,7 +521,7 @@ Elec_Inventory/
 环境注意事项（实测）：
 
 - 当前未配置应用图标（`build/` 下无图标资源），打包时使用 Electron 默认图标并给出提示 `default Electron icon is used`；也未配置代码签名证书，签名步骤会跳过。
-- 若环境变量 `CI=true`（IDE / CI 环境常见），electron-builder 会默认触发隐式发布（publish），在没有 `GH_TOKEN` 时报错 `GitHub Personal Access Token is not set`。此时在命令后追加 `--publish never` 即可只产出安装包，例如 `npx electron-builder --win --publish never`。
+- 若环境变量 `CI=true`（IDE / CI 环境常见），electron-builder 会默认触发隐式发布（publish），在没有 `GH_TOKEN` 时报错 `GitHub Personal Access Token is not set`。使用 `npm run build:win` 或 `node scripts/package-win.mjs` 会自动追加 `--publish never`。
 - 下载 Electron / NSIS 等二进制若遇到 `unable to verify the first certificate`，通常是链路上的 TLS 代理导致：可设置国内镜像（`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`、`ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`），并用 `node --use-system-ca node_modules/electron-builder/cli.js --win` 走系统证书库。
 
 ---
@@ -564,7 +567,7 @@ Elec_Inventory/
 | 价格历史 | Price history | `price_history` 表，按单价记录每次采购 / 手动录入的价格，最新的在前 |
 | 价格批次 | Price lot | `price_history` 的一行及其 `remaining`；出库按单价从低到高消耗 |
 | 单套用量 | Qty per set | 需求行的 `Quantity ÷ 采购套数`，核对表按“单套用量+备损量”展示 |
-| 备损量 | Spare quantity | 同一行 `购买数量 − 需求数量`，不小于 0，计入实际库存校验 |
+| 备损量 | Spare quantity | 报价单原始需求区的 `备损量` 列；列缺失或为空时按 0 处理，不计入“购买数量 − 需求数量”的推断 |
 | 人工匹配 | Manual match | 用户主动确认当前选中库存条目的标记；库存充足性仍按正常规则计算 |
 | 其它 | Other | 目录与类型都识别失败时的兜底分类；历史空目录/空类型在统计与筛选中合并到“其它” |
 | 库存流水 | Stock movements | `stock_movements` 表，记录每次库存变动（`bom_import` / `manual_add` / `manual_adjust`） |
@@ -596,3 +599,13 @@ Elec_Inventory/
 - 需求明细编辑：展开行内的原型号、原品牌、原封装、需求参数、原C编码、单套用量、备损量支持双击文字或点击小图标编辑；修改封装/需求参数/C 编码会重新调用主进程 `bom.check` 重算类型与候选，再统一分配库存。
 - 库存详情：核对展开行提供“查看库存详情”，复用 `ItemDetailDrawer` 的只读模式（`readOnly` 隐藏调整/编辑/删除）；候选条目灰字补充品牌，折叠的匹配条目补充型号。
 - 复制：采购导入预览表与 BOM 核对表容器加 `selectable`，恢复文本选中能力。
+
+### 14.1 v0.1.1 hotfix1
+
+- 目录颜色：`components/ui/CategoryBadge.tsx` 按目录名做稳定哈希生成色相，名称前徽标与筛选面板圆点共用同一颜色；“其它”目录保持中性灰。
+- 可搜索下拉新增入口：搜索无结果时展示分割线与“新增 {input}”按钮，目录/类型可创建自定义值（`Combobox.onCreate`）。
+- 备损量口径修正：只读取报价单 `备损量` 列，缺失或为空按 0；需求数量显示为 `单套用量+备损量`，备损量为 0 时省略 `+0`。
+- 人工匹配：`reallocate()` 对 `manualMatched` 行直接返回充足、缺口 0，且不占用库存；封装不符提示与顶部缺口告警随之消失。
+- 匹配条目展示：C 编码与型号放在同一行，用间距分隔，不再各占一行。
+- 通用 BOM：表头支持常见别名（序号/封装/值/数量/位号/名称/品牌/供应商编号等），只要命中 ≥ 3 个已知字段且有有效数量，即使不是立创商城报价单也能解析；错误提示改为“未识别到 BOM 表头，请确认文件包含 No./Footprint/Value/Quantity（或 序号/封装/值/数量）等列”。
+- 打包版本：新增 `package.json.buildVersion`（本次为 `0.1.1hotfix1`），`scripts/package-win.mjs` 注入 `BUILD_VERSION`，使安装包文件名带上 hotfix 后缀。

@@ -37,6 +37,7 @@ export default {
   'common.uncategorized': '未分类',
   'common.notSpecified': '未指定',
   'common.noOptions': '没有匹配项',
+  'common.createOption': '新增 {value}',
 
   'theme.label': '主题',
   'theme.system': '跟随系统',

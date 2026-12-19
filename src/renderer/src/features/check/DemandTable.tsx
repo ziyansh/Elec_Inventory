@@ -49,11 +49,11 @@ function formatAmount(value: number): string {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)))
 }
 
-/** 需求数量展示为“单套用量+备损量”，加号只是分隔符，不做求和 */
+/** 需求数量展示为“单套用量+备损量”；备损量为 0 时只显示单套用量 */
 function demandQuantityText(line: DemandLine, purchaseSets: number): string {
   const perSet = purchaseSets > 0 ? line.quantity / purchaseSets : line.quantity
   const spare = Math.max(0, line.spareQuantity ?? 0)
-  return `${formatAmount(perSet)}+${spare}`
+  return spare > 0 ? `${formatAmount(perSet)}+${spare}` : formatAmount(perSet)
 }
 
 /** 展开区左侧的只读信息项 */
@@ -180,6 +180,7 @@ function DemandRow({
   // 忽略优先于人工匹配：忽略行不再展示人工匹配徽标
   const manual = Boolean(line.status !== 'ignored' && line.manualMatched && line.selectedItemId !== null)
   const packageMismatch =
+    !manual &&
     selected !== null &&
     Boolean(line.footprint?.trim()) &&
     Boolean(selected.package?.trim()) &&
@@ -223,11 +224,11 @@ function DemandRow({
         </td>
         <td className={`${CELL_CLASS} max-w-[260px]`}>
           <div className="truncate text-[var(--text)]">{selected?.name ?? t('check.table.noMatch')}</div>
-          {selected?.supplierCode && (
-            <div className="truncate text-[11px] text-[var(--text-faint)]">{selected.supplierCode}</div>
-          )}
-          {selected?.mpn && (
-            <div className="truncate text-[11px] text-[var(--text-faint)]">{selected.mpn}</div>
+          {(selected?.supplierCode || selected?.mpn) && (
+            <div className="flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
+              {selected?.supplierCode && <span className="shrink-0">{selected.supplierCode}</span>}
+              {selected?.mpn && <span className="min-w-0 truncate">{selected.mpn}</span>}
+            </div>
           )}
           {packageMismatch && (
             <div className="truncate text-[11px] text-[var(--warning)]">

@@ -246,6 +246,7 @@ export default function ItemFormModal({
           options={categoryOptions}
           placeholder={OTHER_CATEGORY}
           onChange={changeCategory}
+          onCreate={changeCategory}
         />
         <Combobox
           label={t('inventory.form.subcategory')}
@@ -254,6 +255,7 @@ export default function ItemFormModal({
           disabled={form.category === ''}
           placeholder={t('common.notSpecified')}
           onChange={(next) => update('subcategory', next)}
+          onCreate={(next) => update('subcategory', next)}
         />
 
         <Input
