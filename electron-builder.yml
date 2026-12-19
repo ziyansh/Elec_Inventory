@@ -9,7 +9,8 @@ files:
 # better-sqlite3 13.x 改用 N-API 预编译二进制（包内 prebuilds/，与 Electron ABI 无关），
 # 不需要 @electron/rebuild 再用 node-gyp 编译（本机无 MSVC 工具链，且联网下载头文件会超时）
 npmRebuild: false
-artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+# 安装包命名统一为 Elec-Inventory-x.x.x-win-x64-Installer.exe（与 latest.yml 中的 url 完全一致）
+artifactName: Elec-Inventory-${version}-${os}-${arch}-Installer.${ext}
 # 自动更新：electron-updater 从 GitHub Releases 读取 latest.yml 与安装包
 publish:
   provider: github

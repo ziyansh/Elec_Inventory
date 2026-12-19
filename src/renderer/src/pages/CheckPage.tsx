@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { BomParseResult, DemandCheckLine, DemandCheckResult, Item } from '@shared/types'
+import type { BomParseResult, DemandCheckLine, DemandCheckResult, DemandLine, Item } from '@shared/types'
 import { AlertTriangle, ClipboardCheck, Refresh, Upload } from '../components/icons'
 import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
@@ -8,7 +8,15 @@ import Spinner from '../components/ui/Spinner'
 import DemandTable from '../features/check/DemandTable'
 import DropZone from '../features/check/DropZone'
 import SummaryCards, { SummaryCardsSkeleton } from '../features/check/SummaryCards'
-import { applySelection, clearMatch, ignoreLine, selectedItemOf, summarize } from '../features/check/recompute'
+import {
+  applySelection,
+  clearMatch,
+  ignoreLine,
+  reallocate,
+  selectedItemOf,
+  summarize
+} from '../features/check/recompute'
+import ItemDetailDrawer from '../features/inventory/ItemDetailDrawer'
 import { EMPTY_TEXT } from '../lib/format'
 import { useApp } from '../store/AppContext'
 
@@ -39,9 +47,13 @@ export default function CheckPage(): React.JSX.Element {
   const [lines, setLines] = useState<DemandCheckLine[]>([])
   const [error, setError] = useState<string | null>(null)
   const [lastPath, setLastPath] = useState<string | null>(null)
+  // 从 BOM 核对页打开库存详情抽屉（只读）
+  const [detailItem, setDetailItem] = useState<Item | null>(null)
 
   const summary = useMemo(() => summarize(lines), [lines])
   const alarmCount = summary.missing + summary.insufficient
+  const purchaseSets =
+    parsed?.meta.purchaseSets && parsed.meta.purchaseSets > 0 ? parsed.meta.purchaseSets : 1
 
   // 解析 + 核对：新文件会重置所有手动选择与忽略状态
   const runParse = useCallback(
@@ -60,9 +72,10 @@ export default function CheckPage(): React.JSX.Element {
         }
 
         const checked = await window.api.bom.check(result.demandLines)
+        const allocated = reallocate(checked.lines)
         setParsed(result)
-        setInitial(checked)
-        setLines(checked.lines)
+        setInitial({ ...checked, lines: allocated })
+        setLines(allocated)
         setPhase('ready')
       } catch (err) {
         const message = errorMessage(err)
@@ -93,11 +106,12 @@ export default function CheckPage(): React.JSX.Element {
     setInitial(null)
     setLines([])
     setError(null)
+    setDetailItem(null)
   }, [])
 
   const handleSelect = useCallback((rowIndex: number, item: Item): void => {
     setLines((prev) =>
-      prev.map((line) => (line.rowIndex === rowIndex ? applySelection(line, item) : line))
+      reallocate(prev.map((line) => (line.rowIndex === rowIndex ? applySelection(line, item) : line)))
     )
   }, [])
 
@@ -105,7 +119,9 @@ export default function CheckPage(): React.JSX.Element {
     (rowIndex: number): void => {
       const source = initial?.lines.find((line) => line.rowIndex === rowIndex)
       if (!source) return
-      setLines((prev) => prev.map((line) => (line.rowIndex === rowIndex ? source : line)))
+      setLines((prev) =>
+        reallocate(prev.map((line) => (line.rowIndex === rowIndex ? source : line)))
+      )
     },
     [initial]
   )
@@ -113,19 +129,70 @@ export default function CheckPage(): React.JSX.Element {
   // 取消匹配：清空选中条目，保留候选以便再次选择
   const handleClearMatch = useCallback((rowIndex: number): void => {
     setLines((prev) =>
-      prev.map((line) => (line.rowIndex === rowIndex ? clearMatch(line) : line))
+      reallocate(prev.map((line) => (line.rowIndex === rowIndex ? clearMatch(line) : line)))
     )
   }, [])
 
   const handleToggleIgnore = useCallback((rowIndex: number): void => {
     setLines((prev) =>
-      prev.map((line) => {
-        if (line.rowIndex !== rowIndex) return line
-        // 取消忽略时按当前选中条目重新判定状态
-        return line.status === 'ignored' ? applySelection(line, selectedItemOf(line)) : ignoreLine(line)
-      })
+      reallocate(
+        prev.map((line) => {
+          if (line.rowIndex !== rowIndex) return line
+          // 取消忽略时按当前选中条目重新判定状态
+          return line.status === 'ignored'
+            ? applySelection(line, selectedItemOf(line))
+            : ignoreLine(line)
+        })
+      )
     )
   }, [])
+
+  // 人工匹配：标记当前选中条目，库存充足性仍按正常规则计算
+  const handleManualMatch = useCallback((rowIndex: number): void => {
+    setLines((prev) =>
+      reallocate(
+        prev.map((line) =>
+          line.rowIndex === rowIndex && line.selectedItemId !== null
+            ? { ...line, manualMatched: true }
+            : line
+        )
+      )
+    )
+  }, [])
+
+  // 修改原始需求：影响匹配的字段重新走一次主进程核对，再统一分配库存
+  const handleUpdateField = useCallback(
+    async (rowIndex: number, patch: Partial<DemandLine>): Promise<void> => {
+      const current = lines.find((line) => line.rowIndex === rowIndex)
+      if (!current) return
+      const updated: DemandCheckLine = { ...current, ...patch, manualMatched: false }
+      const needsRecheck =
+        'footprint' in patch || 'value' in patch || 'supplierPart' in patch
+
+      try {
+        if (needsRecheck) {
+          const checked = await window.api.bom.check([updated])
+          const next = checked.lines[0]
+          if (next) {
+            setLines((prev) =>
+              reallocate(
+                prev.map((line) =>
+                  line.rowIndex === rowIndex ? { ...next, manualMatched: false } : line
+                )
+              )
+            )
+            return
+          }
+        }
+        setLines((prev) =>
+          reallocate(prev.map((line) => (line.rowIndex === rowIndex ? updated : line)))
+        )
+      } catch (err) {
+        pushToast(errorMessage(err), 'error')
+      }
+    },
+    [lines, pushToast]
+  )
 
   const meta = parsed?.meta ?? null
   const showToolbarActions = phase === 'ready' || phase === 'empty'
@@ -225,14 +292,26 @@ export default function CheckPage(): React.JSX.Element {
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--bg-elevated)]">
             <DemandTable
               lines={lines}
+              purchaseSets={purchaseSets}
               onSelect={handleSelect}
               onRestore={handleRestore}
               onClearMatch={handleClearMatch}
               onToggleIgnore={handleToggleIgnore}
+              onManualMatch={handleManualMatch}
+              onUpdateField={(rowIndex, patch) => void handleUpdateField(rowIndex, patch)}
+              onViewItem={setDetailItem}
             />
           </div>
         </div>
       )}
+
+      {/* 库存详情抽屉：只读，不提供编辑 / 删除 / 调整入口 */}
+      <ItemDetailDrawer
+        open={detailItem !== null}
+        item={detailItem}
+        readOnly
+        onClose={() => setDetailItem(null)}
+      />
     </div>
   )
 }

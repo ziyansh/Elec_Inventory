@@ -254,9 +254,9 @@ describe('统计概要', () => {
     expect(stats.totalQuantity).toBe(36)
     expect(stats.byKind).toEqual({ C: 2, R: 1, L: 0, D: 0, LED: 0, OTHER: 1 })
     expect(stats.categories).toEqual([
-      { name: '电容', count: 2, subcategories: [{ name: '', count: 2 }] },
-      { name: '', count: 1, subcategories: [{ name: '', count: 1 }] },
-      { name: '电阻', count: 1, subcategories: [{ name: '', count: 1 }] }
+      { name: '电容', count: 2, subcategories: [{ name: '其它', count: 2 }] },
+      { name: '其它', count: 1, subcategories: [{ name: '其它', count: 1 }] },
+      { name: '电阻', count: 1, subcategories: [{ name: '其它', count: 1 }] }
     ])
   })
 

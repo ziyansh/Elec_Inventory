@@ -238,14 +238,16 @@ Elec_Inventory/
 | 中文 / 原表头 | 含义 | 在本项目中的用途 |
 | --- | --- | --- |
 | `No.` | 行号 / 序号 | 写入 `DemandLine.no`，仅作参考展示 |
-| `原始型号` | 立创匹配前的原始型号 | **仅用于表头识别**，当前模型不读取该列 |
-| `原始品牌` | 立创匹配前的原始品牌 | **仅用于表头识别**，当前模型不读取该列 |
+| `原始型号` | 立创匹配前的原始型号 | 写入 `DemandLine.originalMpn`，在核对展开明细中展示并可直接编辑 |
+| `原始品牌` | 立创匹配前的原始品牌 | 写入 `DemandLine.originalBrand`，在核对展开明细中展示并可直接编辑 |
 | `Footprint` | 封装 | 写入 `DemandLine.footprint`；类型识别的第一线索；匹配时与库存 `package` 比较 |
 | `Comment` | 原理图 Comment（常与 Value 相同） | 写入 `DemandLine.comment`，仅展示，不参与匹配 |
 | `Supplier Part` | 供应商编号（立创 C 编号） | 写入 `DemandLine.supplierPart`；与库存商品编号精确相等时得 100 分 |
-| `Value` | 元件值（如 `22uF`、`499R`） | 写入 `DemandLine.value`；值归一化匹配，或直接与库存型号相等（85 分） |
+| `Value` | 元件值（如 `22uF`、`499R`） | 写入 `DemandLine.value`；界面显示为“需求参数”，值归一化匹配，或直接与库存型号相等（85 分） |
 | `Designator` | 位号（如 `C1,C2`） | 写入 `DemandLine.designators`，仅展示，不参与匹配 |
 | `Quantity` | 需求数量 | 写入 `DemandLine.quantity`（取整）；缺口计算基准 |
+
+需求行还会读取同一行订单满足区的 `购买数量`，计算 `spareQuantity = max(0, 购买数量 − 需求数量)`（备损量）；核对表需求数量按“单套用量 + 备损量”展示，实际库存校验使用 `需求数量 + 备损量`。
 
 需求行的类型识别只使用 `footprint` 与 `value`（`detectKind({ footprint, value })`）。
 
@@ -491,7 +493,8 @@ Elec_Inventory/
 | --- | --- |
 | `tests/bom.test.ts` | 用真实样例报价单验证：报价单元信息、需求行 / 采购行数量、典型行字段（如 C29277 电容）、`SOD` 封装识别、`需询价` 单价为 `null`、待确认行数量、`无法匹配` 警告；元件值归一化（含 `1uF` = `1000nF`）；元件类型识别三层优先级 |
 | `tests/matcher.test.ts` | 候选打分（100 / 90 / 85 / 75 / 60 / 20 / 10）、`1uF` 命中 `1000nF`、不同类型不互配、候选排序与截断、自动选中阈值 75、缺口与状态统计、关键字检索 |
-| `tests/db.test.ts` | 条目新增（含流水与价格副作用）、校验与唯一编号冲突、搜索 / 筛选 / 排序、更新时的 delta 流水与价格记录去重、删除级联、统计概要、设置默认值与非法枚举回落、采购入库（新建 + 更新混合、只补空、同编号合并与多档价格、无有效行不写入） |
+| `tests/db.test.ts` | 条目新增（含流水与价格副作用）、校验与唯一编号冲突、搜索 / 筛选 / 排序、更新时的 delta 流水与价格记录去重、删除级联、统计概要（含空目录合并到“其它”）、设置默认值与非法枚举回落、采购入库（新建 + 更新混合、只补空、同编号合并与多档价格、无有效行不写入）、v2→v3 迁移 |
+| `tests/recompute.test.ts` | BOM 核对本地重算：实际需求 = 需求数量 + 备损量、同一库存条目的多行顺序分配与缺口、忽略行不占库存、封装等价判断 |
 | `tests/scaffold.test.ts` | IPC 通道字符串与唯一性、共享类型结构 |
 
 ### 11.3 打包配置要点（`electron-builder.yml`）
@@ -500,7 +503,9 @@ Elec_Inventory/
 - `directories.output: release`、`directories.buildResources: build`
 - `files: out/**、package.json`
 - `npmRebuild: false`（原因见文件内中文注释：N-API 预编译二进制，无需 node-gyp）
-- `artifactName: ${productName}-${version}-${os}-${arch}.${ext}`
+- `artifactName: Elec-Inventory-${version}-${os}-${arch}-Installer.${ext}`（安装包与 `latest.yml` 的 url 完全一致，避免空格转连字符导致 404）
+  - 以 0.1.1 为例，产物为 `release/Elec-Inventory-0.1.1-win-x64-Installer.exe`、同名 `.blockmap` 与 `latest.yml`；上传 GitHub Releases 时保持该文件名不变
+  - 旧版本残留的 `Elec Inventory-x.x.x-win-x64.exe`（带空格）不再使用，可随时删除
 - Windows：`nsis` 目标、`x64`；`oneClick: false`、`allowToChangeInstallationDirectory: true`
 - 卸载：`nsis.include: uninstaller.nsh`（路径相对 `buildResources`，实际文件是 `build/uninstaller.nsh`）+ `deleteAppDataOnUninstall: true`
   - `build/uninstaller.nsh` 定义 `customUnInit` 宏；electron-builder 把该宏插入 `un.onInit`，因此卸载程序一启动（双击或控制面板调用）就先弹确认框，再进入标准卸载页面
@@ -558,6 +563,10 @@ Elec_Inventory/
 | 忽略 | Ignored | 用户主动忽略该需求行，缺口按 0 计 |
 | 价格历史 | Price history | `price_history` 表，按单价记录每次采购 / 手动录入的价格，最新的在前 |
 | 价格批次 | Price lot | `price_history` 的一行及其 `remaining`；出库按单价从低到高消耗 |
+| 单套用量 | Qty per set | 需求行的 `Quantity ÷ 采购套数`，核对表按“单套用量+备损量”展示 |
+| 备损量 | Spare quantity | 同一行 `购买数量 − 需求数量`，不小于 0，计入实际库存校验 |
+| 人工匹配 | Manual match | 用户主动确认当前选中库存条目的标记；库存充足性仍按正常规则计算 |
+| 其它 | Other | 目录与类型都识别失败时的兜底分类；历史空目录/空类型在统计与筛选中合并到“其它” |
 | 库存流水 | Stock movements | `stock_movements` 表，记录每次库存变动（`bom_import` / `manual_add` / `manual_adjust`） |
 | 采购套数 | Purchase sets | 报价单头部的 `采购套数`；**仅展示**，不参与入库数量计算 |
 | 最小起订量 | MOQ（Minimum Order Quantity） | 报价单列，当前未入库 |
@@ -565,7 +574,7 @@ Elec_Inventory/
 | 表头行 | Header row | 含列名的那一行，在前 40 行内搜索，命中 ≥ 3 个已知列名即认定 |
 | 迁移版本 | Schema version | `schema_meta` 表中 `key = 'schema_version'` 的整数值，`MIGRATIONS` 下标 + 1 |
 
-## 14. 增量说明（目录/类型、库存调整、批次出库、自动更新）
+## 14. 增量说明（目录/类型、库存调整、批次出库、BOM 核对增强）
 
 - 目录与类型：`items.category` = 立创大类（目录），`items.subcategory` = 立创小类（类型）。`src/shared/catalog.ts` 由 `Reference_doc/分类/大类.txt`、`小类.txt` 生成（56 个大类、约 3000 个小类）；`Reference_doc/` 不入库，生成文件随源码提交。
 - 类型推断：`src/main/bom/subcategory.ts` 的 `inferSubcategory` 按目录分组匹配商品名称/参数/封装关键字（如 0805 + 容值 → 贴片电容(MLCC)，压差 → 线性稳压器(LDO)），无法判断时留空，用户可在编辑表单手工选择。
@@ -578,3 +587,12 @@ Elec_Inventory/
 - 设置页“关于”提供 GitHub 仓库入口（外链交给系统浏览器打开）。
 - 数据库迁移 v3：`MIGRATIONS[2]` 为 `price_history` 补 `remaining` 列；旧记录无法还原已消耗量，按当时进货数量初始化。
 - 最便宜批次优先出库：`consumeLots(itemId, amount)` 按 `unit_price ASC, id ASC` 扣减各批次 `remaining`，快捷出库与手动编辑减少数量共用此规则；流水备注追加扣减明细（如 `0.1×1、0.2×1`）。同一次采购导入存在多个单价时，只有首个单价批次形成可出库剩余，其余仅作价格记录。
+- 分类展示与兜底：库存名称前徽标显示 `subcategory || category || '其它'`；`OTHER_CATEGORY` 定义在 `src/shared/constants.ts`。目录与类型都识别失败时，采购导入与手动新增均写入“其它”；`getStats()` 把历史空目录/空类型合并到“其它”，筛选“其它”时同时命中空值。
+- 可搜索下拉：`components/ui/Combobox.tsx` 用于目录/类型选择，打开时清空搜索词并聚焦输入框，空词展示全部，关闭未选择时恢复原状态；同时通过 `color-scheme` 与 `option` 配色修复深色主题下拉白底浅字。
+- BOM 核对列与数量：列名调整为编号 / 需求封装 / 需求参数 / 需求数量 / 位号 / 匹配条目 / 库存 / 状态 / 缺口；需求数量显示 `单套用量+备损量`，实际需求为两者之和。
+- 合计库存分配：`features/check/recompute.ts` 的 `reallocate()` 按行顺序扣减共享同一库存条目的需求，靠后的行如实显示分配后的缺口；每次改选、忽略、编辑需求或人工匹配后都会重新分配。
+- 人工匹配：点击“人工匹配”只给当前选中行打上 `manualMatched` 标记，状态徽标显示“人工匹配”，库存充足性与缺口仍按正常规则计算。
+- 封装校验：匹配条目与需求封装不同时显示“封装不符”（比较口径与 `matcher.ts` 的 `isSamePackage` 一致）。
+- 需求明细编辑：展开行内的原型号、原品牌、原封装、需求参数、原C编码、单套用量、备损量支持双击文字或点击小图标编辑；修改封装/需求参数/C 编码会重新调用主进程 `bom.check` 重算类型与候选，再统一分配库存。
+- 库存详情：核对展开行提供“查看库存详情”，复用 `ItemDetailDrawer` 的只读模式（`readOnly` 隐藏调整/编辑/删除）；候选条目灰字补充品牌，折叠的匹配条目补充型号。
+- 复制：采购导入预览表与 BOM 核对表容器加 `selectable`，恢复文本选中能力。

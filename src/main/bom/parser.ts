@@ -3,6 +3,7 @@
 import path from 'node:path'
 import * as XLSX from 'xlsx'
 import type { BomMeta, BomParseResult, DemandLine, PurchaseLine } from '../../shared/types'
+import { OTHER_CATEGORY } from '../../shared/constants'
 import { inferSubcategory } from './subcategory'
 import { detectKind } from './kinds'
 
@@ -201,7 +202,10 @@ function parseDemandLines(
       kind: detectKind({ footprint, value }),
       matchStatus: toNullableText(pick(row, map, '匹配结果')),
       matchedSupplierCode: normalizeSupplierCode(pick(row, map, '商品编号')),
-      matchedName: toNullableText(pick(row, map, '商品名称'))
+      matchedName: toNullableText(pick(row, map, '商品名称')),
+      // 原始需求区的两列（部分报价单为空），用于展开明细展示与编辑
+      originalMpn: toNullableText(pick(row, map, '原始型号')),
+      originalBrand: toNullableText(pick(row, map, '原始品牌'))
     })
   }
   return lines
@@ -229,6 +233,7 @@ function parsePurchaseLines(
     const category = toNullableText(pick(row, map, '目录'))
     const packageName = toNullableText(pick(row, map, '封装'))
     const value = extractValue(params, name)
+    const subcategory = inferSubcategory({ category, name, params, package: packageName, value })
     const line: PurchaseLine = {
       rowIndex: r,
       supplierCode,
@@ -238,8 +243,9 @@ function parsePurchaseLines(
       package: packageName,
       value,
       params,
-      category,
-      subcategory: inferSubcategory({ category, name, params, package: packageName, value }),
+      // 目录与类型都识别失败时统一归入“其它”
+      category: category ?? (subcategory === null ? OTHER_CATEGORY : null),
+      subcategory,
       link: toNullableText(pick(row, map, '商品链接')),
       quantity: purchased === null ? 0 : Math.trunc(purchased),
       unitPrice: toNumber(pick(row, map, '单价(RMB)')),
@@ -354,6 +360,8 @@ export function parseBomFile(filePath: string): BomParseResult {
     const matched = purchaseByRow.get(line.rowIndex)
     line.matchedCategory = matched?.category ?? null
     line.matchedSubcategory = matched?.subcategory ?? null
+    // 备损量：同一行实际购买数量超出需求数量的部分
+    line.spareQuantity = Math.max(0, (matched?.quantity ?? 0) - line.quantity)
   }
 
   const unmatched = demandLines.filter((line) => line.matchStatus === '无法匹配').length

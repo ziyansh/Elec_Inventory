@@ -76,6 +76,21 @@ describe('BOM 报价单解析', () => {
     expect(result.warnings.length).toBeGreaterThan(0)
     expect(result.warnings.some((text) => text.includes('无法匹配'))).toBe(true)
   })
+
+  it('需求行带上原始型号/品牌与备损量', () => {
+    const first = result.demandLines.find((line) => line.no === '1')
+    expect(first).toBeDefined()
+    expect(first!.quantity).toBe(5)
+    // 购买数量 10 − 需求数量 5
+    expect(first!.spareQuantity).toBe(5)
+    // 样例报价单的原始型号/品牌列为空
+    expect(first!.originalMpn).toBeNull()
+    expect(first!.originalBrand).toBeNull()
+
+    const second = result.demandLines.find((line) => line.no === '2')
+    expect(second!.quantity).toBe(2)
+    expect(second!.spareQuantity).toBe(3)
+  })
 })
 
 describe('元件值归一化', () => {

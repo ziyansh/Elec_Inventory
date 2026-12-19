@@ -9,6 +9,7 @@
  */
 :root,
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg: #0b0d10;
   --bg-elevated: #12161b;
   --bg-subtle: #181c23;
@@ -31,6 +32,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --bg: #f5f6f8;
   --bg-elevated: #ffffff;
   --bg-subtle: #eceef2;
@@ -95,6 +97,12 @@ input,
 textarea,
 .selectable {
   user-select: text;
+}
+
+/* 原生下拉列表在深色主题下必须显式给配色，否则出现白底浅字 */
+select option {
+  background-color: var(--bg-elevated);
+  color: var(--text);
 }
 
 :focus-visible {

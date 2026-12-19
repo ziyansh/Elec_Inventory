@@ -1,4 +1,5 @@
 import type { ComponentKind, Item } from '@shared/types'
+import { OTHER_CATEGORY } from '@shared/constants'
 import { AlertTriangle, ArrowUpDown, Box, Edit, Plus, Refresh, Trash, Upload } from '../../components/icons'
 import Badge from '../../components/ui/Badge'
 import type { BadgeTone } from '../../components/ui/Badge'
@@ -157,9 +158,12 @@ export default function InventoryTable({
               >
                 <td className={`${CELL_CLASS} max-w-[220px]`}>
                   <div className="flex items-center gap-1.5">
-                    {/* 元件大类只作为名称前的小徽标，不再单独占一列 */}
-                    <Badge tone={KIND_TONE[item.kind]} className="shrink-0 text-[10px]">
-                      {t(`value.kind.${item.kind}`)}
+                    {/* 名称前徽标显示分类：优先小类（类型），缺失时用大类（目录） */}
+                    <Badge
+                      tone={KIND_TONE[item.kind]}
+                      className="max-w-[120px] shrink-0 truncate text-[10px]"
+                    >
+                      {item.subcategory || item.category || OTHER_CATEGORY}
                     </Badge>
                     <span className="min-w-0 truncate font-medium text-[var(--text)]">{item.name}</span>
                   </div>
@@ -180,9 +184,7 @@ export default function InventoryTable({
                   <div className="truncate">{item.subcategory || EMPTY_TEXT}</div>
                 </td>
                 <td className={`${CELL_CLASS} max-w-[120px] text-[var(--text-muted)]`}>
-                  <div className="truncate">
-                    {item.category || <span className="text-[var(--text-faint)]">{t('common.uncategorized')}</span>}
-                  </div>
+                  <div className="truncate">{item.category || OTHER_CATEGORY}</div>
                 </td>
                 <td className={`${CELL_CLASS} whitespace-nowrap text-right font-semibold tabular-nums text-[var(--text)]`}>
                   {formatQuantity(item.quantity)}

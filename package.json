@@ -1,6 +1,6 @@
 {
   "name": "elec-inventory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Elec Inventory — 本地离线的电子元器件库存与 BOM 核对桌面工具",
   "main": "./out/main/index.js",
   "author": "BI4AUB",

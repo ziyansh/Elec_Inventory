@@ -45,7 +45,7 @@ export default function PreviewTable({
   const allSelected = importable.length > 0 && selectedCount === importable.length
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
+    <div className="selectable min-h-0 flex-1 overflow-auto">
       <table className="w-full min-w-[1060px] border-collapse text-left text-[13px]">
         <thead>
           <tr>
