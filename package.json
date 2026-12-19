@@ -1,6 +1,7 @@
 {
   "name": "elec-inventory",
   "version": "0.1.1",
+  "buildVersion": "0.1.1hotfix1",
   "description": "Elec Inventory — 本地离线的电子元器件库存与 BOM 核对桌面工具",
   "main": "./out/main/index.js",
   "author": "BI4AUB",
@@ -14,7 +15,7 @@
     "test": "vitest run",
     "smoke": "electron scripts/smoke-electron.cjs",
     "postinstall": "electron-builder install-app-deps || echo [postinstall] 已跳过原生重编译：better-sqlite3 13 自带 N-API 预编译二进制（见 electron-builder.yml 中的 npmRebuild 注释）",
-    "build:win": "electron-vite build && electron-builder --win",
+    "build:win": "electron-vite build && node scripts/package-win.mjs",
     "build:mac": "electron-vite build && electron-builder --mac"
   },
   "dependencies": {

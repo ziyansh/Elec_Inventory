@@ -99,6 +99,7 @@ Apache License 2.0 — see [LICENSE](LICENSE). The project name "Elec-Inventory"
 - BOM check now aggregates demand from multiple rows that share the same stock item, showing in real time whether the combined quantity exceeds stock; a "package mismatch" hint is shown when footprints differ, and a "manual match" action/status is available.
 - The expanded BOM detail can display and edit the original MPN, brand, footprint, required parameter, original C code, qty per set and spare quantity (double-click the text or click the small icon); a stock detail entry is added, and brand/MPN are shown in the matched item area.
 - The Windows installer is now named `Elec-Inventory-x.x.x-win-x64-Installer.exe`, with the `.blockmap` and `latest.yml` using the same name so auto-update URLs stay consistent.
+- v0.1.1 hotfix1: category badges and filter dots get a per-category color ("Other" stays gray); when a search has no result, a "Create {input}" action lets users add a custom category/type; spare quantity now comes only from the quotation's "spare" column (missing means 0, no longer derived from purchase quantity) and "+0" is hidden; manual matching passes all checks and clears shortage/package hints; the C code and MPN of a matched item now share one line; common header aliases are supported so non-LCSC BOMs parse as long as their columns are recognizable and quantities are valid; installer filenames support suffixes such as `0.1.1hotfix1`.
 
 # v0.1.0
 

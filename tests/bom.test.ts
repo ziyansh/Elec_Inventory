@@ -1,4 +1,7 @@
+import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
+import * as XLSX from 'xlsx'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { detectKind } from '../src/main/bom/kinds'
 import { parseBomFile } from '../src/main/bom/parser'
@@ -77,19 +80,58 @@ describe('BOM 报价单解析', () => {
     expect(result.warnings.some((text) => text.includes('无法匹配'))).toBe(true)
   })
 
-  it('需求行带上原始型号/品牌与备损量', () => {
+  it('需求行带上原始型号/品牌；没有备损量列时按 0', () => {
     const first = result.demandLines.find((line) => line.no === '1')
     expect(first).toBeDefined()
     expect(first!.quantity).toBe(5)
-    // 购买数量 10 − 需求数量 5
-    expect(first!.spareQuantity).toBe(5)
-    // 样例报价单的原始型号/品牌列为空
+    // 样例报价单没有“备损量”列，按 0 处理，不用购买数量推断
+    expect(first!.spareQuantity).toBe(0)
+    // 原始型号/品牌列也为空
     expect(first!.originalMpn).toBeNull()
     expect(first!.originalBrand).toBeNull()
 
     const second = result.demandLines.find((line) => line.no === '2')
     expect(second!.quantity).toBe(2)
-    expect(second!.spareQuantity).toBe(3)
+    expect(second!.spareQuantity).toBe(0)
+  })
+})
+
+describe('通用 BOM 表头', () => {
+  it('非立创报价单只要有可识别表头和有效数量也能解析', () => {
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([
+        ['序号', '封装', '值', '数量', '位号', '名称', '品牌', '供应商编号', '购买数量'],
+        ['1', '0603', '100nF', '2', 'C1', '贴片电容', 'Samsung', 'C123', '2']
+      ]),
+      'BOM'
+    )
+    const file = path.join(tmpdir(), `generic-bom-${process.pid}-${Date.now()}.xlsx`)
+    XLSX.writeFile(workbook, file)
+
+    try {
+      const parsed = parseBomFile(file)
+      expect(parsed.demandLines).toHaveLength(1)
+      expect(parsed.demandLines[0]).toMatchObject({
+        no: '1',
+        footprint: '0603',
+        value: '100nF',
+        quantity: 2,
+        designators: 'C1',
+        supplierPart: 'C123',
+        kind: 'C',
+        spareQuantity: 0
+      })
+      expect(parsed.purchaseLines[0]).toMatchObject({
+        supplierCode: 'C123',
+        name: '贴片电容',
+        brand: 'Samsung',
+        quantity: 2
+      })
+    } finally {
+      rmSync(file, { force: true })
+    }
   })
 })
 

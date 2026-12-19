@@ -94,6 +94,11 @@ export function reallocate(lines: DemandCheckLine[]): DemandCheckLine[] {
       return { ...line, status: 'missing', stockQuantity: 0, shortage: required }
     }
 
+    // 人工匹配：直接视为通过全部检查，不占库存、不显示缺口与警告
+    if (line.manualMatched) {
+      return { ...line, status: 'sufficient', stockQuantity: item.quantity, shortage: 0 }
+    }
+
     const consumed = used.get(item.id) ?? 0
     const available = Math.max(0, item.quantity - consumed)
     const taken = Math.min(required, available)

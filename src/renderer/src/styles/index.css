@@ -105,6 +105,22 @@ select option {
   color: var(--text);
 }
 
+/* 分类徽标 / 圆点：按目录稳定生成色相，“其它”目录不加色相保持灰色 */
+.category-badge {
+  border-color: transparent;
+  color: hsl(var(--category-hue) 80% 72%);
+  background-color: hsl(var(--category-hue) 70% 50% / 0.16);
+}
+
+[data-theme='light'] .category-badge {
+  color: hsl(var(--category-hue) 65% 38%);
+  background-color: hsl(var(--category-hue) 70% 50% / 0.12);
+}
+
+.category-dot {
+  background-color: hsl(var(--category-hue) 70% 55%);
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

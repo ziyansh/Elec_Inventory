@@ -96,6 +96,19 @@ describe('核对重算', () => {
     expect(result[1]).toMatchObject({ status: 'sufficient', shortage: 0 })
   })
 
+  it('人工匹配直接通过检查，且不占用库存', () => {
+    const shared = makeItem({ id: 12, quantity: 5 })
+    const lines = [
+      makeLine(shared, { rowIndex: 1, quantity: 10, manualMatched: true }),
+      makeLine(shared, { rowIndex: 2, quantity: 5 })
+    ]
+
+    const result = reallocate(lines)
+    expect(result[0]).toMatchObject({ status: 'sufficient', shortage: 0 })
+    // 人工匹配不消耗库存，第二行仍拿到完整库存
+    expect(result[1]).toMatchObject({ status: 'sufficient', shortage: 0 })
+  })
+
   it('封装等价判断与匹配引擎同口径', () => {
     expect(isSamePackageValue('C0603', '0603')).toBe(true)
     expect(isSamePackageValue('0603', '0603-2P')).toBe(true)
