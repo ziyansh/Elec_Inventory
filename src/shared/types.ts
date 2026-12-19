@@ -133,6 +133,12 @@ export interface DemandLine {
   matchStatus: string | null
   matchedSupplierCode: string | null
   matchedName: string | null
+  /** BOM 原始型号列（立创匹配前的型号） */
+  originalMpn?: string | null
+  /** BOM 原始品牌列 */
+  originalBrand?: string | null
+  /** 备损量 = 购买数量 − Quantity，不小于 0 */
+  spareQuantity?: number
   /** 报价单匹配结果同行的目录（大类），用于优先匹配同目录库存 */
   matchedCategory?: string | null
   /** 报价单匹配结果同行推断出的类型（小类） */
@@ -186,6 +192,8 @@ export interface DemandCheckLine extends DemandLine {
   status: LineStatus
   stockQuantity: number
   shortage: number
+  /** 用户点击“人工匹配”后置为 true，状态徽标显示人工匹配 */
+  manualMatched?: boolean
 }
 /** 核对摘要统计 */
 export interface DemandCheckSummary {

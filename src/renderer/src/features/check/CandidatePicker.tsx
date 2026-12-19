@@ -119,6 +119,7 @@ export default function CandidatePicker({ line, onSelect }: CandidatePickerProps
                   <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-[var(--text-faint)]">
                     <span className="truncate">{item.mpn || EMPTY_TEXT}</span>
                     <span>{item.package || EMPTY_TEXT}</span>
+                    {item.brand && <span className="truncate">{item.brand}</span>}
                     {item.supplierCode && <span>{item.supplierCode}</span>}
                   </div>
                 </div>

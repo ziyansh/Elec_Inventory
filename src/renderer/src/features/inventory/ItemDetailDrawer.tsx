@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Item, MovementReason, PriceRecord, StockMovement } from '@shared/types'
+import { OTHER_CATEGORY } from '@shared/constants'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Drawer from '../../components/ui/Drawer'
@@ -67,9 +68,11 @@ export interface ItemDetailDrawerProps {
   open: boolean
   item: Item | null
   onClose(): void
-  onEdit(item: Item): void
-  onDelete(item: Item): void
-  onAdjust(item: Item): void
+  /** 只读模式：从 BOM 核对页查看库存详情时隐藏编辑 / 删除 / 调整按钮 */
+  readOnly?: boolean
+  onEdit?(item: Item): void
+  onDelete?(item: Item): void
+  onAdjust?(item: Item): void
 }
 
 /** 详情抽屉：基本信息 + 价格历史 + 库存流水 */
@@ -77,6 +80,7 @@ export default function ItemDetailDrawer({
   open,
   item,
   onClose,
+  readOnly = false,
   onEdit,
   onDelete,
   onAdjust
@@ -125,15 +129,15 @@ export default function ItemDetailDrawer({
 
   return (
     <Drawer open={open} onClose={onClose} width={460} title={item?.name ?? ''} footer={
-      item ? (
+      item && !readOnly ? (
         <>
-          <Button variant="primary" icon={<ArrowUpDown size={14} />} onClick={() => onAdjust(item)}>
+          <Button variant="primary" icon={<ArrowUpDown size={14} />} onClick={() => onAdjust?.(item)}>
             {t('inventory.adjust.title')}
           </Button>
-          <Button variant="secondary" icon={<Edit size={14} />} onClick={() => onEdit(item)}>
+          <Button variant="secondary" icon={<Edit size={14} />} onClick={() => onEdit?.(item)}>
             {t('actions.edit')}
           </Button>
-          <Button variant="danger" icon={<Trash size={14} />} onClick={() => onDelete(item)}>
+          <Button variant="danger" icon={<Trash size={14} />} onClick={() => onDelete?.(item)}>
             {t('actions.delete')}
           </Button>
         </>
@@ -141,9 +145,11 @@ export default function ItemDetailDrawer({
     }>
       {!item ? null : (
         <div className="flex flex-col gap-5">
-          {/* 头部：类型 / 商品编号 / 商品链接 */}
+          {/* 头部：分类徽标 / 商品编号 / 商品链接 */}
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={KIND_TONE[item.kind]}>{t(`value.kind.${item.kind}`)}</Badge>
+            <Badge tone={KIND_TONE[item.kind]}>
+              {item.subcategory || item.category || OTHER_CATEGORY}
+            </Badge>
             {item.supplierCode && (
               <span className="rounded-[6px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
                 {item.supplierCode}
@@ -171,7 +177,7 @@ export default function ItemDetailDrawer({
             <InfoCell label={t('inventory.detail.subcategory')} value={item.subcategory || EMPTY_TEXT} />
             <InfoCell
               label={t('inventory.detail.category')}
-              value={item.category || t('common.uncategorized')}
+              value={item.category || OTHER_CATEGORY}
             />
             <InfoCell label={t('inventory.detail.quantity')} value={formatQuantity(item.quantity)} />
             <InfoCell

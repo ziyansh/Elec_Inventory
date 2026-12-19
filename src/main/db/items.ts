@@ -1,4 +1,5 @@
 import { getDatabase } from './index'
+import { OTHER_CATEGORY } from '../../shared/constants'
 import type {
   ComponentKind,
   InventoryStats,
@@ -209,6 +210,10 @@ export function listItems(filter: ItemFilter = {}): Item[] {
     if (filter.category === '') {
       // 空字符串表示"未分类"
       where.push("(category IS NULL OR category = '')")
+    } else if (filter.category === OTHER_CATEGORY) {
+      // “其它”同时包含显式归类与历史未分类数据
+      where.push("(category = ? OR category IS NULL OR category = '')")
+      params.push(OTHER_CATEGORY)
     } else {
       where.push('category = ?')
       params.push(filter.category)
@@ -218,6 +223,9 @@ export function listItems(filter: ItemFilter = {}): Item[] {
   if (filter.subcategory !== undefined && filter.subcategory !== 'ALL') {
     if (filter.subcategory === '') {
       where.push("(subcategory IS NULL OR subcategory = '')")
+    } else if (filter.subcategory === OTHER_CATEGORY) {
+      where.push("(subcategory = ? OR subcategory IS NULL OR subcategory = '')")
+      params.push(OTHER_CATEGORY)
     } else {
       where.push('subcategory = ?')
       params.push(filter.subcategory)
@@ -390,21 +398,30 @@ export function getStats(): InventoryStats {
 
   const categoryRows = database
     .prepare(
-      `SELECT COALESCE(category, '') AS name, COUNT(*) AS count
+      `SELECT CASE WHEN category IS NULL OR category = '' THEN ? ELSE category END AS name,
+              COUNT(*) AS count
        FROM items
-       GROUP BY COALESCE(category, '')
+       GROUP BY CASE WHEN category IS NULL OR category = '' THEN ? ELSE category END
        ORDER BY count DESC, name ASC`
     )
-    .all() as { name: string; count: number }[]
+    .all(OTHER_CATEGORY, OTHER_CATEGORY) as { name: string; count: number }[]
 
   const subcategoryRows = database
     .prepare(
-      `SELECT COALESCE(category, '') AS category, COALESCE(subcategory, '') AS name, COUNT(*) AS count
+      `SELECT CASE WHEN category IS NULL OR category = '' THEN ? ELSE category END AS category,
+              CASE WHEN subcategory IS NULL OR subcategory = '' THEN ? ELSE subcategory END AS name,
+              COUNT(*) AS count
        FROM items
-       GROUP BY COALESCE(category, ''), COALESCE(subcategory, '')
+       GROUP BY
+         CASE WHEN category IS NULL OR category = '' THEN ? ELSE category END,
+         CASE WHEN subcategory IS NULL OR subcategory = '' THEN ? ELSE subcategory END
        ORDER BY count DESC, name ASC`
     )
-    .all() as { category: string; name: string; count: number }[]
+    .all(OTHER_CATEGORY, OTHER_CATEGORY, OTHER_CATEGORY, OTHER_CATEGORY) as {
+    category: string
+    name: string
+    count: number
+  }[]
 
   const categories = categoryRows.map((row) => ({
     name: row.name,

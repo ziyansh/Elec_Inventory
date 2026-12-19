@@ -1,4 +1,5 @@
 import { getDatabase } from '../db'
+import { OTHER_CATEGORY } from '../../shared/constants'
 import type { ComponentKind, ImportSummary, PurchaseLine } from '../../shared/types'
 
 // 采购入库服务：只消费已解析好的 PurchaseLine，不依赖 BOM 解析器。
@@ -84,6 +85,7 @@ export function commitPurchase(lines: PurchaseLine[]): ImportSummary {
         : `name:${name.toLowerCase()}|${(line.package ?? '').toLowerCase()}`
     const existing = aggregated.get(key)
     if (!existing) {
+      const subcategory = line.subcategory ?? null
       aggregated.set(key, {
         supplierCode: supplierCode === '' ? null : supplierCode,
         kind: line.kind,
@@ -93,8 +95,9 @@ export function commitPurchase(lines: PurchaseLine[]): ImportSummary {
         package: line.package,
         value: line.value,
         params: line.params,
-        category: line.category,
-        subcategory: line.subcategory,
+        // 目录与类型都缺失时归入“其它”
+        category: line.category ?? (isBlank(subcategory) ? OTHER_CATEGORY : null),
+        subcategory,
         link: line.link,
         quantity: line.quantity,
         prices: line.unitPrice === null ? [] : [line.unitPrice]

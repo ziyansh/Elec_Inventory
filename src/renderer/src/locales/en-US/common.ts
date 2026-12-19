@@ -35,6 +35,8 @@ export default {
   'unit.currency': 'CNY',
 
   'common.uncategorized': 'Uncategorized',
+  'common.notSpecified': 'Not specified',
+  'common.noOptions': 'No matching option',
 
   'theme.label': 'Theme',
   'theme.system': 'System',

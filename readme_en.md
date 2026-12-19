@@ -90,6 +90,16 @@ Apache License 2.0 — see [LICENSE](LICENSE). The project name "Elec-Inventory"
 
 # Changelog
 
+# v0.1.1
+
+- The badge before an inventory name now shows the category: the subcategory first (e.g. "Ferrite Bead"), falling back to the major category (e.g. "Communication Interface IC"); when both cannot be inferred the item is filed under "Other".
+- Category / subcategory pickers are now searchable: clicking clears the search text, typing filters instantly, an empty query shows everything, and closing without selecting restores the previous value; the light-on-white dropdown issue in dark mode is fixed.
+- Content in the purchase import preview and the BOM check table can be selected and copied.
+- BOM check columns are renamed to No. / Required footprint / Required parameter / Required qty / Designator / Matched item / Stock / Status / Shortage; the required quantity is shown as "qty per set + spare qty".
+- BOM check now aggregates demand from multiple rows that share the same stock item, showing in real time whether the combined quantity exceeds stock; a "package mismatch" hint is shown when footprints differ, and a "manual match" action/status is available.
+- The expanded BOM detail can display and edit the original MPN, brand, footprint, required parameter, original C code, qty per set and spare quantity (double-click the text or click the small icon); a stock detail entry is added, and brand/MPN are shown in the matched item area.
+- The Windows installer is now named `Elec-Inventory-x.x.x-win-x64-Installer.exe`, with the `.blockmap` and `latest.yml` using the same name so auto-update URLs stay consistent.
+
 # v0.1.0
 
 - Inventory CRUD with catalog filtering: debounced fuzzy search, two-level category/subcategory filters, three sort modes, summary counters, and a detail drawer showing price history and stock movements.

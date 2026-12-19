@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { InventoryStats } from '@shared/types'
+import { OTHER_CATEGORY } from '@shared/constants'
 import { ChevronDown, ChevronRight } from '../../components/icons'
 import { useApp } from '../../store/AppContext'
 
@@ -87,7 +88,8 @@ export default function InventoryFilters({
     onSubcategoryChange('ALL')
   }
 
-  const displayName = (name: string): string => (name === '' ? t('common.uncategorized') : name)
+  // 历史空值统一显示为“其它”，与统计口径保持一致
+  const displayName = (name: string): string => (name === '' ? OTHER_CATEGORY : name)
 
   return (
     <aside className="flex w-[184px] shrink-0 flex-col gap-5 overflow-y-auto pr-1">

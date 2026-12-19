@@ -35,6 +35,8 @@ export default {
   'unit.currency': '元',
 
   'common.uncategorized': '未分类',
+  'common.notSpecified': '未指定',
+  'common.noOptions': '没有匹配项',
 
   'theme.label': '主题',
   'theme.system': '跟随系统',

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CATEGORIES, subcategoriesOf } from '@shared/catalog'
+import { OTHER_CATEGORY } from '@shared/constants'
 import type { ComponentKind, Item, ItemInput } from '@shared/types'
 import Input from '../../components/ui/Input'
 import Modal from '../../components/ui/Modal'
 import Button from '../../components/ui/Button'
-import Select from '../../components/ui/Select'
+import Combobox from '../../components/ui/Combobox'
 import { useApp } from '../../store/AppContext'
 
 /** 表单内部状态：数值字段用字符串保存，便于识别“空”与非法输入 */
@@ -117,15 +118,15 @@ export default function ItemFormModal({
     if (form.category !== '' && !CATEGORIES.includes(form.category)) {
       options.unshift({ value: form.category, label: form.category })
     }
-    return [{ value: '', label: t('common.uncategorized') }, ...options]
-  }, [form.category, t])
+    return options
+  }, [form.category])
 
   const subcategoryOptions = useMemo(() => {
     const options = subcategoriesOf(form.category).map((name) => ({ value: name, label: name }))
     if (form.subcategory !== '' && !options.some((option) => option.value === form.subcategory)) {
       options.unshift({ value: form.subcategory, label: form.subcategory })
     }
-    return [{ value: '', label: t('common.uncategorized') }, ...options]
+    return [{ value: '', label: t('common.notSpecified') }, ...options]
   }, [form.category, form.subcategory, t])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -157,7 +158,8 @@ export default function ItemFormModal({
       brand: optionalText(form.brand),
       package: optionalText(form.package),
       value: optionalText(form.value),
-      category: optionalText(form.category),
+      // 新增时目录与类型都为空则归入“其它”，与导入口径一致
+      category: optionalText(form.category) ?? OTHER_CATEGORY,
       subcategory: optionalText(form.subcategory),
       link: optionalText(form.link),
       note: optionalText(form.note),
@@ -238,18 +240,20 @@ export default function ItemFormModal({
           onChange={(event) => update('link', event.target.value)}
         />
 
-        <Select
+        <Combobox
           label={t('inventory.form.category')}
           value={form.category}
           options={categoryOptions}
-          onChange={(event) => changeCategory(event.target.value)}
+          placeholder={OTHER_CATEGORY}
+          onChange={changeCategory}
         />
-        <Select
+        <Combobox
           label={t('inventory.form.subcategory')}
           value={form.subcategory}
           options={subcategoryOptions}
           disabled={form.category === ''}
-          onChange={(event) => update('subcategory', event.target.value)}
+          placeholder={t('common.notSpecified')}
+          onChange={(next) => update('subcategory', next)}
         />
 
         <Input
