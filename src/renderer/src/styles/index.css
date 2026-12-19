@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * 设计令牌（语义色）
+ * 深色为默认审美，因此 :root 直接给深色值，data-theme 再做显式覆盖。
+ * 全项目统一通过 Tailwind 任意值写法引用，例如 bg-[var(--bg)]、text-[var(--text-muted)]。
+ */
+:root,
+[data-theme='dark'] {
+  --bg: #0b0d10;
+  --bg-elevated: #12161b;
+  --bg-subtle: #181c23;
+  --border: #232830;
+  --border-strong: #333a44;
+  --text: #e6e9ee;
+  --text-muted: #98a1ae;
+  --text-faint: #6b7481;
+  --accent: #4f8cff;
+  --accent-hover: #6b9dff;
+  --accent-soft: rgba(79, 140, 255, 0.14);
+  --success: #3ddc97;
+  --success-soft: rgba(61, 220, 151, 0.14);
+  --warning: #f0b849;
+  --warning-soft: rgba(240, 184, 73, 0.14);
+  --danger: #f26d6d;
+  --danger-strong: #d92d2d;
+  --danger-soft: rgba(242, 109, 109, 0.14);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] {
+  --bg: #f5f6f8;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eceef2;
+  --border: #e2e5ea;
+  --border-strong: #d0d5dc;
+  --text: #171a1f;
+  --text-muted: #5a636f;
+  --text-faint: #8b939e;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --success: #128a5a;
+  --success-soft: rgba(18, 138, 90, 0.1);
+  --warning: #b26a00;
+  --warning-soft: rgba(178, 106, 0, 0.1);
+  --danger: #cc2f2f;
+  --danger-strong: #b91c1c;
+  --danger-soft: rgba(204, 47, 47, 0.1);
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+}
+
+/* 基础重置 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* 无边框窗口下默认不可选中文本，需要时由 .selectable 打开 */
+  user-select: none;
+  overflow: hidden;
+}
+
+img,
+svg {
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea,
+.selectable {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 自绘标题栏拖拽区域：拖拽区不可点击，按钮需显式解除 */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* 主题切换的平滑过渡：仅背景色 / 文字色 / 边框色 */
+@media (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+}
+
+/* 滚动条样式（Chromium 内核） */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-faint);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

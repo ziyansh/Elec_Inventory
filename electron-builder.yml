@@ -1,0 +1,37 @@
+appId: com.bi4aub.elec-inventory
+productName: Elec Inventory
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# better-sqlite3 13.x 改用 N-API 预编译二进制（包内 prebuilds/，与 Electron ABI 无关），
+# 不需要 @electron/rebuild 再用 node-gyp 编译（本机无 MSVC 工具链，且联网下载头文件会超时）
+npmRebuild: false
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+# 自动更新：electron-updater 从 GitHub Releases 读取 latest.yml 与安装包
+publish:
+  provider: github
+  owner: ziyansh
+  repo: Elec_Inventory
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  # 自定义卸载脚本（路径相对 buildResources，即 build/）
+  include: uninstaller.nsh
+  # 同时启用 electron-builder 内置的数据清理（按 app 名删除 %APPDATA% 下的目录）
+  deleteAppDataOnUninstall: true
+mac:
+  # 注意：macOS 安装包（dmg）必须在 macOS 主机上执行 `npm run build:mac` 才能产出
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  category: public.app-category.utilities
